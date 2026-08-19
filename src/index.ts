@@ -91,6 +91,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               type: "number",
               description: "Maximum number of results to return (default: 10, max: 50)",
             },
+            store: {
+              type: "string",
+              description:
+                "Store slug to search within (e.g. 'deciccos', 'wegmans'), from instacart_stores. " +
+                "Falls back to the INSTACART_STORE env var if omitted. Recommended — the generic " +
+                "search route does not reliably return results without a store.",
+            },
           },
           required: ["query"],
         },
@@ -109,6 +116,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             quantity: {
               type: "number",
               description: "Quantity to add (default: 1)",
+            },
+            store: {
+              type: "string",
+              description:
+                "Store slug to search within (e.g. 'deciccos', 'wegmans'), from instacart_stores. " +
+                "Falls back to the INSTACART_STORE env var if omitted. Recommended — the generic " +
+                "search route does not reliably return results without a store.",
             },
           },
           required: ["product"],
@@ -272,12 +286,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case "instacart_search": {
-        const { query, maxResults = 10 } = args as {
+        const { query, maxResults = 10, store } = args as {
           query: string;
           maxResults?: number;
+          store?: string;
         };
 
-        const products = await searchProducts(query, Math.min(maxResults, 50));
+        const products = await searchProducts(query, Math.min(maxResults, 50), store);
 
         return {
           content: [
@@ -299,12 +314,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case "instacart_add_to_cart": {
-        const { product, quantity = 1 } = args as {
+        const { product, quantity = 1, store } = args as {
           product: string;
           quantity?: number;
+          store?: string;
         };
 
-        const result = await addToCart(product, quantity);
+        const result = await addToCart(product, quantity, store);
 
         return {
           content: [
