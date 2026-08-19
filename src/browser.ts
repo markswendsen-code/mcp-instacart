@@ -248,11 +248,15 @@ export async function initiateLogin(): Promise<{ loginUrl: string; instructions:
 /**
  * Search for products on Instacart
  */
-export async function searchProducts(query: string, maxResults: number = 10): Promise<ProductResult[]> {
+export async function searchProducts(query: string, maxResults: number = 10, storeSlug?: string): Promise<ProductResult[]> {
   const { page } = await initBrowser();
 
   try {
-    const searchUrl = `${INSTACART_BASE_URL}/store/search/${encodeURIComponent(query)}`;
+    // Generic /store/search/ often returns no results; scope to a store when we can.
+    const slug = storeSlug || process.env.INSTACART_STORE;
+    const searchUrl = slug
+      ? `${INSTACART_BASE_URL}/store/${slug}/search/${encodeURIComponent(query)}`
+      : `${INSTACART_BASE_URL}/store/search/${encodeURIComponent(query)}`;
     await page.goto(searchUrl, { waitUntil: "domcontentloaded", timeout: DEFAULT_TIMEOUT });
 
     // Wait for product results — covers both the new [role="region"] structure and legacy selectors
@@ -375,12 +379,16 @@ export async function searchProducts(query: string, maxResults: number = 10): Pr
 /**
  * Add item to cart
  */
-export async function addToCart(productQuery: string, quantity: number = 1): Promise<{ success: boolean; message: string; cartCount?: number }> {
+export async function addToCart(productQuery: string, quantity: number = 1, storeSlug?: string): Promise<{ success: boolean; message: string; cartCount?: number }> {
   const { page } = await initBrowser();
 
   try {
-    // First search for the product
-    const searchUrl = `${INSTACART_BASE_URL}/store/search/${encodeURIComponent(productQuery)}`;
+    // First search for the product.
+    // See searchProducts() for why this needs to be store-scoped.
+    const slug = storeSlug || process.env.INSTACART_STORE;
+    const searchUrl = slug
+      ? `${INSTACART_BASE_URL}/store/${slug}/search/${encodeURIComponent(productQuery)}`
+      : `${INSTACART_BASE_URL}/store/search/${encodeURIComponent(productQuery)}`;
     await page.goto(searchUrl, { waitUntil: "domcontentloaded", timeout: DEFAULT_TIMEOUT });
 
     // Wait for results - modern selector uses li with data-testid, fallback to legacy
@@ -504,8 +512,9 @@ export async function viewCart(): Promise<CartSummary> {
       });
 
       // Get totals
-      const subtotalEl = document.querySelector('[data-testid="subtotal"], [class*="Subtotal"], :text("Subtotal")');
-      const totalEl = document.querySelector('[data-testid="total"], [class*="Total"]:not([class*="Subtotal"]), :text("Total")');
+      // :text() isn't valid in native querySelector (only Playwright's own engine), throws SyntaxError here
+      const subtotalEl = document.querySelector('[data-testid="subtotal"], [class*="Subtotal"]');
+      const totalEl = document.querySelector('[data-testid="total"], [class*="Total"]:not([class*="Subtotal"])');
       const deliveryEl = document.querySelector('[data-testid="delivery-fee"], [class*="DeliveryFee"]');
       const serviceEl = document.querySelector('[data-testid="service-fee"], [class*="ServiceFee"]');
       const taxEl = document.querySelector('[data-testid="tax"], [class*="Tax"]');

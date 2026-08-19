@@ -165,6 +165,12 @@ Authentication is verified by navigating to `/account` and confirming the page r
 ```bash
 # Show browser window (required for first-time login)
 INSTACART_HEADLESS=false   # default: true (headless)
+
+# Default store slug (from instacart_stores) used for instacart_search /
+# instacart_add_to_cart when no `store` argument is passed. Instacart's
+# generic /store/search route doesn't reliably return results, so setting
+# this (or passing `store` per-call) is recommended.
+INSTACART_STORE=deciccos
 ```
 
 ### Self-Hosted
